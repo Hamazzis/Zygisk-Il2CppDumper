@@ -3,7 +3,7 @@
 //
 
 #include "hack.h"
-#include "il2cpp_dump.h"
+#include "ue4_dump.h"
 #include "log.h"
 #include "xdl.h"
 #include <cstring>
@@ -18,20 +18,28 @@
 #include <array>
 
 void hack_start(const char *game_data_dir) {
-    bool load = false;
-    for (int i = 0; i < 10; i++) {
-        void *handle = xdl_open("libil2cpp.so", 0);
-        if (handle) {
-            load = true;
-            il2cpp_api_init(handle);
-            il2cpp_dump(game_data_dir);
+    LOGI("Starting UE4 memory dumper...");
+    
+    // Initialize UE4 dumper
+    ue4_dump_init();
+    
+    // Wait for UE4 libraries to load
+    bool found_ue4 = false;
+    for (int i = 0; i < 15; i++) {
+        if (ue4_is_ue4_process()) {
+            found_ue4 = true;
+            LOGI("UE4 process detected, starting memory dump");
             break;
         } else {
-            sleep(1);
+            LOGI("Waiting for UE4 libraries to load... (%d/15)", i + 1);
+            sleep(2);
         }
     }
-    if (!load) {
-        LOGI("libil2cpp.so not found in thread %d", gettid());
+    
+    if (found_ue4) {
+        ue4_dump_memory(game_data_dir);
+    } else {
+        LOGI("UE4 libraries not found in thread %d", gettid());
     }
 }
 
